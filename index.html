@@ -156,7 +156,8 @@
             try {
                 await addDoc(collection(db, "orders"), {
                     customerName: name, customerPhone: phone, customerAddress: address,
-                    productId: selectedProduct.id, productOrdered: selectedProduct.name,\n                    price: selectedProduct.price, date: serverTimestamp()
+                    productId: selectedProduct.id, productOrdered: selectedProduct.name,
+                    price: selectedProduct.price, date: serverTimestamp()
                 });
 
                 const msg = `New Order!\n\nProduct: ${selectedProduct.name}\nPrice: ${selectedProduct.price}\n\nName: ${name}\nPhone: ${phone}\nAddress: ${address}`;
