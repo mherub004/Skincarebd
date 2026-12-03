@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    function validProduct(data) {
+      return data.keys().hasOnly(['name', 'category', 'price', 'image'])
+        && data.keys().hasAll(['name', 'category', 'price', 'image'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.category in ['Facewash', 'Serum', 'Moisturizer']
+        && data.price is string && data.price.size() > 0 && data.price.size() <= 50
+        && data.image is string && data.image.matches('https://[^\\s]+');
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validProduct(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'customerName', 'customerPhone', 'customerAddress',
+          'productId', 'productOrdered', 'price', 'date'
+        ])
+        && request.resource.data.keys().hasAll([
+          'customerName', 'customerPhone', 'customerAddress',
+          'productId', 'productOrdered', 'price', 'date'
+        ])
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 120
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.size() > 0
+        && request.resource.data.customerPhone.size() <= 40
+        && request.resource.data.customerAddress is string
+        && request.resource.data.customerAddress.size() > 0
+        && request.resource.data.customerAddress.size() <= 500
+        && request.resource.data.productId is string
+        && request.resource.data.productOrdered is string
+        && request.resource.data.price is string
+        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.name == request.resource.data.productOrdered
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.price == request.resource.data.price
+        && request.resource.data.date == request.time;
+      allow read, update, delete: if false;
+    }
+  }
+}

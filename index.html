@@ -85,7 +85,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDaei_nCLLaDuYtAeSYqjGjVSlFpUUZmWc",
@@ -111,15 +111,28 @@
                     const p = doc.data();
                     const card = document.createElement('div');
                     card.classList.add('product-card');
-                    card.innerHTML = `
-                        <img src="${p.image}" alt="${p.name}">
-                        <p style="font-size:0.8rem; color:#888; text-transform:uppercase;">${p.category}</p>
-                        <h3>${p.name}</h3>
-                        <p class="price">${p.price}</p>
-                        <button class="btn order-trigger" style="width: 100%;">Order Now</button>
-                    `;
-                    card.querySelector('.order-trigger').addEventListener('click', () => {
-                        selectedProduct = { name: p.name, price: p.price };
+                    const image = document.createElement('img');
+                    try {
+                        const imageUrl = new URL(p.image);
+                        if (imageUrl.protocol !== 'https:') throw new Error('HTTPS required');
+                        image.src = imageUrl.href;
+                    } catch { image.alt = 'Product image unavailable'; }
+                    image.alt = typeof p.name === 'string' ? p.name : 'Product';
+                    const category = document.createElement('p');
+                    category.style.cssText = 'font-size:0.8rem; color:#888; text-transform:uppercase;';
+                    category.textContent = typeof p.category === 'string' ? p.category : '';
+                    const title = document.createElement('h3');
+                    title.textContent = typeof p.name === 'string' ? p.name : '';
+                    const price = document.createElement('p');
+                    price.classList.add('price');
+                    price.textContent = typeof p.price === 'string' ? p.price : '';
+                    const orderButton = document.createElement('button');
+                    orderButton.className = 'btn order-trigger';
+                    orderButton.style.width = '100%';
+                    orderButton.textContent = 'Order Now';
+                    card.append(image, category, title, price, orderButton);
+                    orderButton.addEventListener('click', () => {
+                        selectedProduct = { id: doc.id, name: p.name, price: p.price };
                         document.getElementById('modal-product-name').innerText = `Product: ${p.name} - ${p.price}`;
                         document.getElementById('order-modal').classList.remove('hidden');
                     });
@@ -143,7 +156,8 @@
             try {
                 await addDoc(collection(db, "orders"), {
                     customerName: name, customerPhone: phone, customerAddress: address,
-                    productOrdered: selectedProduct.name, price: selectedProduct.price, date: new Date()
+                    productId: selectedProduct.id, productOrdered: selectedProduct.name,
+                    price: selectedProduct.price, date: serverTimestamp()
                 });
 
                 const msg = `New Order!\n\nProduct: ${selectedProduct.name}\nPrice: ${selectedProduct.price}\n\nName: ${name}\nPhone: ${phone}\nAddress: ${address}`;
