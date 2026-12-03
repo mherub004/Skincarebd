@@ -1,0 +1,8 @@
+{
+  "name": "skincarebd-security-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only firestore --project demo-skincarebd \"node --test tests/firestore.rules.test.mjs\""
+  }
+}
